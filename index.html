@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05060a">
+  <title>NOCTURNE FM — интернет-радио для тех, кто не спит</title>
+  <meta name="description" content="NOCTURNE FM — независимое интернет-радио из Москвы. Эмбиент, синтвейв, неосоул и инди. Шесть каналов, живые шоу и ни одной рекламной паузы.">
+  <meta property="og:title" content="NOCTURNE FM — интернет-радио для тех, кто не спит">
+  <meta property="og:description" content="Шесть каналов, живые шоу и ни одной рекламной паузы. Эмбиент, синтвейв, неосоул и инди — 24/7.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2305060a'/%3E%3Cpath d='M8 20V12M13 23V9M18 20V12M23 17V15' stroke='%2345f3ff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       TOKENS
+    ============================================================ */
+    :root {
+      --bg: #05060a;
+      --surface: #0d0f18;
+      --text: #eef1ff;
+      --muted: #8a90a6;
+      --muted-2: rgba(255, 255, 255, 0.38);
+      --stroke: rgba(255, 255, 255, 0.08);
+      --stroke-strong: rgba(255, 255, 255, 0.16);
+      --cyan: #45f3ff;
+      --violet: #8b5cf6;
+      --pink: #ff3d8d;
+      --grad: linear-gradient(110deg, #45f3ff, #8b5cf6 58%, #ff3d8d);
+      --font-display: "Unbounded", "Trebuchet MS", system-ui, sans-serif;
+      --font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+      --header-h: 78px;
+      --player-h: 96px;
+      --radius: 22px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ============================================================
+       RESET / BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+    * { margin: 0; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-h) + 24px);
+    }
+    body {
+      min-height: 100svh;
+      padding-bottom: var(--player-h);
+      background:
+        radial-gradient(1000px 700px at 82% -8%, rgba(139, 92, 246, 0.18), transparent 62%),
+        radial-gradient(800px 600px at -8% 22%, rgba(69, 243, 255, 0.09), transparent 60%),
+        radial-gradient(700px 600px at 65% 108%, rgba(255, 61, 141, 0.07), transparent 62%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+    body.nav-open { overflow: hidden; }
+    img, svg { display: block; max-width: 100%; }
+    button, input { font: inherit; color: inherit; }
+    button { background: none; border: 0; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    ul { list-style: none; padding: 0; }
+    h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.1; }
+    ::selection { background: rgba(69, 243, 255, 0.28); color: #fff; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 8px; }
+
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: #06070c; }
+    ::-webkit-scrollbar-thumb { background: #232838; border-radius: 10px; border: 2px solid #06070c; }
+    ::-webkit-scrollbar-thumb:hover { background: #35405a; }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin-inline: auto;
+      padding-inline: 24px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -70px;
+      left: 16px;
+      z-index: 200;
+      padding: 12px 18px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #05060a;
+      font-weight: 800;
+      font-size: 13px;
+      transition: top 0.2s ease;
+    }
+    .skip-link:focus { top: 16px; }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.035;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    .grad {
+      background: linear-gradient(100deg, #45f3ff 0%, #8b5cf6 48%, #ff3d8d 92%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: gradShift 12s ease-in-out infinite;
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 0 0 rgba(255, 61, 141, 0.55);
+      animation: pulse 2.2s infinite;
+    }
+    .live-dot--cyan {
+      background: var(--cyan);
+      animation-name: pulseCyan;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+    }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* ============================================================
+       BUTTONS / ICONS
+    ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 52px;
+      padding: 0 26px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      transition: transform 0.35s var(--ease), background 0.3s ease, border-color 0.3s ease, box-shadow 0.35s ease, color 0.3s ease;
+    }
+    .btn svg { width: 17px; height: 17px; flex: none; }
+    .btn--primary {
+      background: linear-gradient(110deg, #45f3ff, #8b5cf6 70%, #b45cff);
+      color: #06070c;
+      box-shadow: 0 12px 34px -14px rgba(69, 243, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+    .btn--primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 46px -14px rgba(69, 243, 255, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    .btn--primary:active { transform: translateY(0); }
+    .btn--ghost {
+      border-color: var(--stroke-strong);
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--text);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .btn--ghost:hover {
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-2px);
+    }
+    .btn--sm { height: 42px; padding: 0 20px; font-size: 13px; }
+    .btn--lg { height: 58px; padding: 0 32px; font-size: 15px; }
+    .header__cta { min-width: 112px; }
+
+    .i-pause { display: none; }
+    body.is-playing .i-pause { display: block; }
+    body.is-playing .i-play { display: none; }
+    .t-pause { display: none; }
+    body.is-playing .t-pause { display: inline; }
+    body.is-playing .t-play { display: none; }
+
+    .play-btn {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      flex: none;
+      border-radius: 50%;
+      background: linear-gradient(120deg, #45f3ff, #8b5cf6);
+      color: #06070c;
+      box-shadow: 0 10px 30px -10px rgba(69, 243, 255, 0.8);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s ease;
+    }
+    .play-btn svg { width: 18px; height: 18px; }
+    .play-btn:hover { transform: scale(1.06); box-shadow: 0 14px 38px -10px rgba(69, 243, 255, 0.95); }
+    .play-btn:active { transform: scale(0.98); }
+    body.is-buffering .play-btn::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--cyan);
+      border-right-color: rgba(69, 243, 255, 0.3);
+      animation: spin 0.9s linear infinite;
+    }
+    body.is-buffering .play-btn svg { opacity: 0.4; }
+    .play-btn--lg { width: 56px; height: 56px; }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      flex: none;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      color: var(--muted);
+      transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .icon-btn svg { width: 17px; height: 17px; }
+    .icon-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); border-color: var(--stroke); }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    .header {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 70;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: background 0.4s ease, border-color 0.4s ease, backdrop-filter 0.4s ease;
+    }
+    .header.is-scrolled {
+      background: rgba(6, 7, 12, 0.74);
+      border-bottom-color: var(--stroke);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+    }
+    .header__inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+
+    .logo { display: inline-flex; align-items: center; gap: 11px; flex: none; }
+    .logo__mark {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2.5px;
+      width: 36px;
+      height: 36px;
+      padding: 9px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, rgba(69, 243, 255, 0.16), rgba(139, 92, 246, 0.16));
+      border: 1px solid rgba(69, 243, 255, 0.35);
+      box-shadow: 0 0 22px -6px rgba(69, 243, 255, 0.55), inset 0 0 12px rgba(69, 243, 255, 0.08);
+    }
+    .logo__mark span {
+      width: 3px;
+      border-radius: 2px;
+      background: linear-gradient(to top, var(--cyan), var(--violet));
+      transform-origin: bottom;
+      animation: eq 1.6s ease-in-out infinite;
+    }
+    .logo__mark span:nth-child(1) { height: 40%; animation-delay: -0.2s; }
+    .logo__mark span:nth-child(2) { height: 75%; animation-delay: -0.6s; }
+    .logo__mark span:nth-child(3) { height: 100%; animation-delay: -0.35s; }
+    .logo__mark span:nth-child(4) { height: 55%; animation-delay: -0.8s; }
+    .logo__text {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1;
+    }
+    .logo__text em { font-style: normal; color: var(--cyan); margin-left: 3px; }
+
+    .nav { display: flex; align-items: center; gap: 4px; }
+    .nav a {
+      position: relative;
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: color 0.25s ease, background 0.25s ease;
+    }
+    .nav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.045); }
+    .nav a.is-active { color: var(--text); }
+    .nav a.is-active::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      transform: translateX(-50%);
+    }
+
+    .header__actions { display: flex; align-items: center; gap: 14px; }
+    .onair {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .burger {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      transition: background 0.25s ease;
+    }
+    .burger:hover { background: rgba(255, 255, 255, 0.05); }
+    .burger span {
+      display: block;
+      width: 18px;
+      height: 1.5px;
+      border-radius: 2px;
+      background: var(--text);
+      transition: transform 0.3s var(--ease), opacity 0.2s ease;
+    }
+    body.nav-open .burger span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+    body.nav-open .burger span:nth-child(2) { opacity: 0; }
+    body.nav-open .burger span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+    /* ============================================================
+       MOBILE NAV
+    ============================================================ */
+    .mobile-nav {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: calc(var(--header-h) + 20px) 24px 40px;
+      background: rgba(5, 6, 10, 0.96);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    body.nav-open .mobile-nav { opacity: 1; visibility: visible; }
+    .mobile-nav__links { display: flex; flex-direction: column; max-width: 560px; width: 100%; margin-inline: auto; }
+    .mobile-nav__links a {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 17px 0;
+      border-bottom: 1px solid var(--stroke);
+      font-family: var(--font-display);
+      font-size: clamp(25px, 7vw, 34px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      transition: color 0.25s ease, padding-left 0.3s var(--ease);
+    }
+    .mobile-nav__links a:hover { color: var(--cyan); padding-left: 6px; }
+    .mobile-nav__links a small {
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--muted-2);
+    }
+    .mobile-nav__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 560px;
+      margin: 30px auto 0;
+    }
+    .mobile-nav__footer .btn { flex: 1; min-width: 190px; }
+    .mobile-nav__mail { font-size: 12px; color: var(--muted); }
+    .mobile-nav__mail:hover { color: var(--cyan); }
+
+    /* ============================================================
+       HERO
+    ============================================================ */
+    .hero {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 100svh;
+      padding: calc(var(--header-h) + 48px) 0 112px;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 68px 68px;
+      -webkit-mask-image: radial-gradient(ellipse 68% 58% at 52% 42%, #000 12%, transparent 74%);
+      mask-image: radial-gradient(ellipse 68% 58% at 52% 42%, #000 12%, transparent 74%);
+      pointer-events: none;
+    }
+    .hero__spot {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(620px circle at var(--mx, 68%) var(--my, 24%), rgba(69, 243, 255, 0.085), transparent 62%);
+      transition: opacity 0.5s ease;
+    }
+    .hero__inner {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      align-items: center;
+      gap: 44px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 13px 8px 12px;
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.035);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .eyebrow__time {
+      padding-left: 10px;
+      border-left: 1px solid var(--stroke);
+      color: var(--text);
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero__title {
+      margin: 24px 0 22px;
+      font-size: clamp(2.6rem, 4.8vw, 4.15rem);
+      font-weight: 600;
+      line-height: 1.03;
+      letter-spacing: -0.045em;
+    }
+    .hero__lead {
+      max-width: 47ch;
+      color: var(--muted);
+      font-size: clamp(15px, 1.2vw, 17px);
+      line-height: 1.75;
+    }
+    .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .hero__actions .btn { min-width: 176px; }
+    .hero__meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 34px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .hero__listeners { display: inline-flex; align-items: center; gap: 9px; }
+    .hero__listeners strong { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hero__sep { width: 1px; height: 14px; background: var(--stroke-strong); }
+
+    /* ---- hero deck / vinyl ---- */
+    .hero__visual { display: flex; justify-content: center; }
+    .deck {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(100%, 460px);
+      aspect-ratio: 1;
+      isolation: isolate;
+    }
+    .deck__glow {
+      position: absolute;
+      inset: -14%;
+      z-index: -1;
+      background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.4), rgba(69, 243, 255, 0.13) 45%, transparent 68%);
+      filter: blur(34px);
+      animation: breathe 7s ease-in-out infinite;
+    }
+    .vinyl {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 88%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+        conic-gradient(from 0deg, #0b0d14, #151926 12%, #07080d 30%, #12151f 48%, #06070b 66%, #131722 84%, #0b0d14);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+        inset 0 0 80px rgba(0, 0, 0, 0.9),
+        0 50px 90px -40px rgba(0, 0, 0, 0.95),
+        0 0 70px -22px rgba(139, 92, 246, 0.45);
+      animation: spin 30s linear infinite;
+      animation-play-state: paused;
+    }
+    body.is-playing .vinyl { animation-play-state: running; }
+    .vinyl::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 140deg, transparent 0 28%, rgba(69, 243, 255, 0.15) 42%, transparent 56%, rgba(255, 61, 141, 0.1) 74%, transparent 86%);
+      -webkit-mask-image: radial-gradient(circle, transparent 35%, #000 37%, #000 72%, transparent 74%);
+      mask-image: radial-gradient(circle, transparent 35%, #000 37%, #000 72%, transparent 74%);
+      pointer-events: none;
+    }
+    .vinyl__label {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 39%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid rgba(69, 243, 255, 0.3);
+      background: radial-gradient(circle at 32% 28%, #1c2132, #0a0c13 72%);
+      box-shadow: 0 0 42px -8px rgba(69, 243, 255, 0.3), inset 0 0 30px rgba(69, 243, 255, 0.06);
+      text-align: center;
+    }
+    .vinyl__brand { font-family: var(--font-display); font-size: 8px; letter-spacing: 0.18em; color: var(--muted); }
+    .vinyl__fm {
+      font-family: var(--font-display);
+      font-size: clamp(19px, 2.3vw, 27px);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      background: linear-gradient(120deg, #45f3ff, #8b5cf6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+    .vinyl__est { font-size: 6px; letter-spacing: 0.13em; color: rgba(255, 255, 255, 0.32); }
+
+    .nowcard {
+      position: absolute;
+      left: -6%;
+      bottom: 4%;
+      z-index: 2;
+      width: min(330px, 86%);
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: rgba(12, 14, 22, 0.84);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .nowcard__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .tag-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--pink);
+    }
+    .nowcard__genre {
+      padding: 4px 8px;
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nowcard__channel { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+    .nowcard__track {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.15s ease;
+    }
+    .nowcard__bottom { display: flex; align-items: center; gap: 11px; margin-top: 15px; }
+    .nowcard__hint { margin-left: auto; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-2); }
+
+    .mini-eq { display: flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+    .mini-eq span {
+      width: 2.5px;
+      border-radius: 2px;
+      background: linear-gradient(to top, var(--cyan), var(--violet));
+      transform-origin: bottom;
+      animation: eq 1.05s ease-in-out infinite;
+      animation-play-state: paused;
+    }
+    body.is-playing .mini-eq span { animation-play-state: running; }
+    .mini-eq span:nth-child(1) { height: 40%; animation-delay: -0.2s; }
+    .mini-eq span:nth-child(2) { height: 75%; animation-delay: -0.55s; }
+    .mini-eq span:nth-child(3) { height: 100%; animation-delay: -0.1s; }
+    .mini-eq span:nth-child(4) { height: 62%; animation-delay: -0.7s; }
+    .mini-eq span:nth-child(5) { height: 34%; animation-delay: -0.35s; }
+
+    /* ============================================================
+       MARQUEE
+    ============================================================ */
+    .marquee {
+      position: relative;
+      z-index: 2;
+      overflow: hidden;
+      padding: 15px 0;
+      border-top: 1px solid var(--stroke);
+      border-bottom: 1px solid var(--stroke);
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .marquee__track { display: flex; width: max-content; animation: marquee 42s linear infinite; }
+    .marquee:hover .marquee__track { animation-play-state: paused; }
+    .marquee__group { display: flex; align-items: center; gap: 38px; padding-right: 38px; }
+    .marquee__group span {
+      display: inline-flex;
+      align-items: center;
+      gap: 38px;
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.4);
+      white-space: nowrap;
+    }
+    .marquee__group i {
+      width: 4px;
+      height: 4px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 9px var(--cyan);
+      opacity: 0.65;
+    }
+
+    /* ============================================================
+       SECTIONS
+    ============================================================ */
+    .section { position: relative; z-index: 2; padding: 100px 0; }
+    .section__head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 28px;
+      margin-bottom: 42px;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .kicker::before { content: ""; width: 20px; height: 1px; background: linear-gradient(90deg, var(--cyan), transparent); }
+    .kicker b { color: var(--cyan); font-weight: 800; }
+    .section__title {
+      max-width: 21ch;
+      font-size: clamp(1.85rem, 3.3vw, 2.9rem);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+    }
+    .section__sub { max-width: 44ch; margin-top: 13px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .section__link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+    .section__link svg { width: 14px; height: 14px; }
+    .section__link:hover { color: var(--cyan); border-color: var(--cyan); }
+
+    /* ============================================================
+       PROGRAMS
+    ============================================================ */
+    .shows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .show {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-height: 270px;
+      padding: 24px;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid var(--stroke);
+      border-radius: 20px;
+      background: linear-gradient(165deg, rgba(19, 22, 33, 0.92), rgba(9, 11, 17, 0.94));
+      transition: transform 0.45s var(--ease), border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .show::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(420px circle at 100% 0%, rgba(139, 92, 246, 0.18), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .show:hover { transform: translateY(-5px); border-color: rgba(69, 243, 255, 0.32); box-shadow: 0 26px 60px -32px rgba(69, 243, 255, 0.4); }
+    .show:hover::before { opacity: 1; }
+    .show__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .show__time {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .show__day {
+      padding: 5px 9px;
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .show h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; }
+    .show__host { font-size: 10.5px; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.52); }
+    .show p { flex: 1; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .show__bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 5px; }
+    .show__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .show__tags span {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.5);
+    }
+    .show__play {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border: 1px solid rgba(69, 243, 255, 0.3);
+      border-radius: 50%;
+      background: rgba(69, 243, 255, 0.05);
+      color: var(--cyan);
+      box-shadow: 0 0 20px -10px rgba(69, 243, 255, 0.75);
+      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s var(--ease);
+    }
+    .show__play svg { width: 14px; height: 14px; margin-left: 1px; }
+    .show__play:hover {
+      transform: scale(1.08);
+      border-color: transparent;
+      background: linear-gradient(120deg, #45f3ff, #8b5cf6);
+      color: #06070c;
+      box-shadow: 0 0 26px -6px rgba(69, 243, 255, 0.9);
+    }
+    .shows__note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 22px;
+      color: var(--muted-2);
+      font-size: 11px;
+    }
+    .shows__note svg { width: 13px; height: 13px; flex: none; }
+
+    /* ============================================================
+       STATS
+    ============================================================ */
+    .stats-panel {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 56px;
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(120deg, rgba(18, 21, 32, 0.9), rgba(10, 12, 19, 0.72));
+    }
+    .stats-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(69, 243, 255, 0.55), rgba(139, 92, 246, 0.55), transparent);
+    }
+    .stat { position: relative; padding: 30px 28px; }
+    .stat + .stat::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 26%;
+      bottom: 26%;
+      width: 1px;
+      background: var(--stroke);
+    }
+    .stat strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 3.3vw, 2.8rem);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      background: linear-gradient(120deg, #ffffff, #a8b4ff 58%, #45f3ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat span { display: block; margin-top: 10px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+    /* ============================================================
+       DJS
+    ============================================================ */
+    .djs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .dj {
+      padding: 14px;
+      border: 1px solid var(--stroke);
+      border-radius: 20px;
+      background: linear-gradient(170deg, rgba(18, 21, 32, 0.9), rgba(9, 11, 17, 0.92));
+      transition: transform 0.45s var(--ease), border-color 0.3s ease, box-shadow 0.4s ease;
+    }
+    .dj:hover { transform: translateY(-5px); border-color: rgba(255, 61, 141, 0.3); box-shadow: 0 26px 60px -34px rgba(255, 61, 141, 0.45); }
+    .dj__art {
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      overflow: hidden;
+      isolation: isolate;
+      border-radius: 14px;
+      background: var(--art);
+    }
+    .dj__art::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(160deg, rgba(6, 7, 12, 0.1), rgba(6, 7, 12, 0.68));
+    }
+    .dj__art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+      background-size: 22px 22px;
+      opacity: 0.22;
+      -webkit-mask-image: radial-gradient(circle at 50% 40%, #000, transparent 78%);
+      mask-image: radial-gradient(circle at 50% 40%, #000, transparent 78%);
+      transition: transform 0.6s var(--ease);
+    }
+    .dj:hover .dj__art::after { transform: scale(1.12) rotate(3deg); }
+    .dj__initials {
+      position: relative;
+      z-index: 3;
+      font-family: var(--font-display);
+      font-size: clamp(40px, 4.2vw, 58px);
+      font-weight: 600;
+      letter-spacing: -0.05em;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 6px 34px rgba(0, 0, 0, 0.45);
+      transform: translateZ(0);
+      transition: transform 0.5s var(--ease);
+    }
+    .dj:hover .dj__initials { transform: scale(1.06); }
+    .dj__art--1 { --art: linear-gradient(140deg, #45f3ff, #8b5cf6 56%, #ff3d8d); }
+    .dj__art--2 { --art: linear-gradient(140deg, #2b6cff, #45f3ff 55%, #0a2e4a); }
+    .dj__art--3 { --art: linear-gradient(140deg, #ff3d8d, #ff9b54 58%, #8b5cf6); }
+    .dj__art--4 { --art: linear-gradient(140deg, #7dffc4, #45f3ff 46%, #8b5cf6); }
+    .dj__stamp {
+      position: absolute;
+      top: 12px;
+      left: 13px;
+      z-index: 3;
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .dj__info { padding: 16px 6px 6px; }
+    .dj h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+    .dj__role { margin-top: 5px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .dj__show { margin-top: 11px; font-size: 11.5px; color: var(--cyan); }
+    .dj__bio { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    /* ============================================================
+       ABOUT
+    ============================================================ */
+    .about { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); align-items: center; gap: 56px; }
+    .about p { max-width: 52ch; margin-top: 16px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+    .about__points { display: grid; gap: 13px; margin-top: 28px; }
+    .point { display: flex; align-items: flex-start; gap: 11px; font-size: 13px; color: rgba(255, 255, 255, 0.76); }
+    .point svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--cyan); }
+
+    .sound {
+      position: relative;
+      overflow: hidden;
+      padding: 28px;
+      border: 1px solid var(--stroke);
+      border-radius: 22px;
+      background: rgba(13, 15, 24, 0.82);
+    }
+    .sound::before {
+      content: "";
+      position: absolute;
+      inset: -40% -20% auto auto;
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.16), transparent 65%);
+      pointer-events: none;
+    }
+    .sound__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--stroke);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .sound__head b { color: var(--cyan); font-weight: 800; }
+    .meter { margin-bottom: 18px; }
+    .meter:last-child { margin-bottom: 0; }
+    .meter__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+    .meter__row span:last-child { color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+    .meter__bar { height: 5px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+    .meter__bar i {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #45f3ff, #8b5cf6 60%, #ff3d8d);
+      box-shadow: 0 0 12px rgba(69, 243, 255, 0.55);
+      transition: width 1.4s var(--ease) 0.2s;
+    }
+    .sound.in .meter__bar i { width: var(--w); }
+
+    /* ============================================================
+       CTA
+    ============================================================ */
+    .cta { position: relative; z-index: 2; padding: 118px 0 124px; overflow: hidden; text-align: center; }
+    .cta::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(560px 340px at 50% 46%, rgba(139, 92, 246, 0.18), transparent 66%),
+        radial-gradient(420px 300px at 62% 62%, rgba(69, 243, 255, 0.1), transparent 64%);
+      pointer-events: none;
+    }
+    .cta__inner { position: relative; z-index: 1; }
+    .cta h2 {
+      margin-top: 6px;
+      font-size: clamp(2.35rem, 4.9vw, 4.3rem);
+      font-weight: 600;
+      line-height: 1.03;
+      letter-spacing: -0.045em;
+    }
+    .cta .btn { margin-top: 32px; }
+    .cta__note { display: block; margin-top: 16px; font-size: 11.5px; letter-spacing: 0.03em; color: var(--muted); }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    .footer { position: relative; z-index: 2; padding: 72px 0 36px; border-top: 1px solid var(--stroke); background: rgba(5, 6, 10, 0.4); }
+    .footer__grid { display: grid; grid-template-columns: 1.55fr 0.8fr 0.8fr 0.95fr; gap: 40px; }
+    .footer__brand p { max-width: 33ch; margin-top: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+    .footer__note { max-width: 40ch; margin-top: 18px; color: rgba(255, 255, 255, 0.28); font-size: 10px; line-height: 1.65; }
+    .footer h4 { margin-bottom: 15px; font-family: var(--font-body); font-size: 9.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.4); }
+    .footer__col a, .footer__col button {
+      display: block;
+      padding: 6px 0;
+      text-align: left;
+      font-size: 12.5px;
+      color: var(--muted);
+      transition: color 0.2s ease;
+    }
+    .footer__col a:hover, .footer__col button:hover { color: var(--text); }
+    .footer__bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 52px;
+      padding-top: 22px;
+      border-top: 1px solid var(--stroke);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.4);
+    }
+    .footer__bottom a { transition: color 0.2s ease; }
+    .footer__bottom a:hover { color: var(--cyan); }
+
+    /* ============================================================
+       PLAYER
+    ============================================================ */
+    .player {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 80;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(7, 8, 13, 0.95);
+      backdrop-filter: blur(24px) saturate(150%);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.82);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .player::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(69, 243, 255, 0.8) 25%, rgba(139, 92, 246, 0.8) 62%, transparent);
+      opacity: 0.65;
+    }
+    .player__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 24px;
+      padding-block: 13px;
+    }
+    .player__track { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .player__art {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex: none;
+      padding: 1px;
+      border-radius: 14px;
+      background: conic-gradient(from 120deg, #45f3ff, #8b5cf6 40%, #ff3d8d 72%, #45f3ff);
+      box-shadow: 0 0 28px -9px rgba(69, 243, 255, 0.65);
+    }
+    .player__art::before {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: 13px;
+      background:
+        repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px),
+        radial-gradient(circle at 35% 30%, #171c2a, #07080d 72%);
+    }
+    .player__bars { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 2.5px; }
+    .player__bars span {
+      width: 2.5px;
+      height: 8px;
+      border-radius: 2px;
+      background: linear-gradient(to top, #45f3ff, #8b5cf6);
+      transform-origin: bottom;
+      animation: eq 1.1s ease-in-out infinite;
+      animation-play-state: paused;
+    }
+    body.is-playing .player__bars span { animation-play-state: running; }
+    .player__bars span:nth-child(1) { height: 7px; animation-delay: -0.2s; }
+    .player__bars span:nth-child(2) { height: 13px; animation-delay: -0.5s; }
+    .player__bars span:nth-child(3) { height: 18px; animation-delay: -0.1s; }
+    .player__bars span:nth-child(4) { height: 10px; animation-delay: -0.7s; }
+
+    .player__meta { min-width: 0; }
+    .player__status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--pink);
+    }
+    .player__status .live-dot { width: 5px; height: 5px; }
+    .player__channel {
+      display: block;
+      margin-top: 2px;
+      overflow: hidden;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .player__song {
+      display: block;
+      max-width: 34ch;
+      margin-top: 1px;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 11.5px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      transition: opacity 0.15s ease;
+    }
+
+    .player__controls { display: flex; align-items: center; gap: 9px; }
+    .player .play-btn { width: 52px; height: 52px; }
+    .player .play-btn svg { width: 19px; height: 19px; }
+
+    .player__extra { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0; }
+    .volume { display: flex; align-items: center; gap: 8px; }
+    #muteBtn .i-mute { display: none; }
+    #muteBtn[aria-pressed="true"] .i-mute { display: block; }
+    #muteBtn[aria-pressed="true"] .i-vol { display: none; }
+
+    .volume input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 92px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan) 0 var(--vol, 72%), rgba(255, 255, 255, 0.14) var(--vol, 72%) 100%);
+      cursor: pointer;
+    }
+    .volume input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -4px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px rgba(69, 243, 255, 0.9);
+      transition: transform 0.2s ease;
+    }
+    .volume input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .volume input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px rgba(69, 243, 255, 0.9);
+    }
+    .volume input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .volume input[type="range"]::-moz-range-progress {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--cyan);
+    }
+
+    .channels-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 13px;
+      border: 1px solid var(--stroke-strong);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    .channels-btn:hover { border-color: rgba(69, 243, 255, 0.4); background: rgba(69, 243, 255, 0.06); color: #fff; }
+    .channels-btn svg { width: 14px; height: 14px; flex: none; }
+    .channels-btn > svg:first-child { color: var(--cyan); }
+    .channels-btn .chev { color: var(--muted); transition: transform 0.3s var(--ease); }
+    .channels-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    .channels-btn__count { padding-left: 8px; border-left: 1px solid var(--stroke); color: var(--muted); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+
+    /* ============================================================
+       CHANNEL POPOVER
+    ============================================================ */
+    .channels {
+      position: fixed;
+      right: max(24px, calc((100vw - 1200px) / 2 + 24px));
+      bottom: calc(var(--player-h) + 14px);
+      z-index: 85;
+      width: min(364px, calc(100vw - 32px));
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: rgba(11, 13, 20, 0.96);
+      backdrop-filter: blur(30px) saturate(150%);
+      -webkit-backdrop-filter: blur(30px) saturate(150%);
+      box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px) scale(0.98);
+      transform-origin: bottom right;
+      transition: opacity 0.28s var(--ease), transform 0.28s var(--ease), visibility 0.28s ease;
+    }
+    .channels.is-open { opacity: 1; visibility: visible; transform: none; }
+    .channels__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px 10px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .channels__list { display: grid; gap: 2px; max-height: min(430px, 60vh); overflow-y: auto; }
+    .channel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      text-align: left;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .channel:hover { background: rgba(255, 255, 255, 0.05); }
+    .channel.is-active { border-color: rgba(69, 243, 255, 0.24); background: rgba(69, 243, 255, 0.07); }
+    .channel__eq { display: flex; align-items: flex-end; gap: 2px; width: 16px; height: 16px; flex: none; }
+    .channel__eq i {
+      width: 2px;
+      height: 30%;
+      border-radius: 2px;
+      background: var(--cyan);
+      opacity: 0.45;
+      transform-origin: bottom;
+    }
+    .channel__eq i:nth-child(1) { height: 40%; }
+    .channel__eq i:nth-child(2) { height: 75%; }
+    .channel__eq i:nth-child(3) { height: 100%; }
+    .channel.is-active .channel__eq i { opacity: 1; animation: eq 1.1s ease-in-out infinite; animation-play-state: paused; }
+    .channel.is-active .channel__eq i:nth-child(1) { animation-delay: -0.2s; }
+    .channel.is-active .channel__eq i:nth-child(2) { animation-delay: -0.6s; }
+    .channel.is-active .channel__eq i:nth-child(3) { animation-delay: -0.35s; }
+    body.is-playing .channel.is-active .channel__eq i { animation-play-state: running; }
+    .channel__body { flex: 1; min-width: 0; }
+    .channel__body strong { display: block; font-size: 12.5px; font-weight: 700; }
+    .channel__body small { display: block; margin-top: 2px; overflow: hidden; color: var(--muted); font-size: 10px; white-space: nowrap; text-overflow: ellipsis; }
+    .channel__badge {
+      flex: none;
+      padding: 3px 6px;
+      border: 1px solid rgba(69, 243, 255, 0.3);
+      border-radius: 999px;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .channel.is-active .channel__badge { opacity: 1; }
+    .channels__foot { padding: 9px 10px 3px; color: rgba(255, 255, 255, 0.26); font-size: 9px; letter-spacing: 0.03em; }
+
+    /* ============================================================
+       TOAST
+    ============================================================ */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--player-h) + 20px);
+      z-index: 95;
+      max-width: calc(100vw - 32px);
+      padding: 12px 18px;
+      border: 1px solid rgba(69, 243, 255, 0.3);
+      border-radius: 12px;
+      background: rgba(15, 17, 26, 0.97);
+      color: var(--text);
+      font-size: 12.5px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 12px);
+      transition: opacity 0.3s ease, transform 0.3s var(--ease), visibility 0.3s ease;
+    }
+    .toast.is-visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+    /* ============================================================
+       ANIMATION
+    ============================================================ */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes eq {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 61, 141, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(255, 61, 141, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 61, 141, 0); }
+    }
+    @keyframes pulseCyan {
+      0% { box-shadow: 0 0 0 0 rgba(69, 243, 255, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(69, 243, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(69, 243, 255, 0); }
+    }
+    @keyframes gradShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.75; transform: scale(0.97); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 1100px) {
+      .shows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .djs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 980px) {
+      .nav, .onair { display: none; }
+      .burger { display: flex; }
+      .hero { min-height: auto; padding-top: calc(var(--header-h) + 54px); padding-bottom: 96px; }
+      .hero__inner { grid-template-columns: minmax(0, 1fr); gap: 54px; }
+      .hero__copy { max-width: 660px; }
+      .hero__visual { order: 2; }
+      .deck { width: min(100%, 440px); }
+      .nowcard { left: 0; bottom: 2%; }
+      .about { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .sound { max-width: 620px; }
+      .footer__grid { grid-template-columns: 1.4fr 0.8fr 0.8fr 0.9fr; gap: 28px; }
+    }
+
+    @media (max-width: 880px) {
+      .section { padding: 80px 0; }
+      .player__inner {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 14px;
+        padding-block: 10px;
+      }
+      .player__track { grid-column: 1; }
+      .player__controls { grid-column: 2; }
+      .player__extra { grid-column: 1 / -1; justify-content: space-between; gap: 14px; padding-bottom: 3px; }
+      .volume { flex: 1; min-width: 0; }
+      .volume input[type="range"] { width: 100%; max-width: 220px; }
+      .channels { right: 16px; bottom: calc(var(--player-h) + 10px); }
+      .toast { bottom: calc(var(--player-h) + 16px); }
+      .footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+      .footer__brand { grid-column: 1 / -1; }
+      .footer__brand p { max-width: 46ch; }
+      .cta { padding: 92px 0 100px; }
+    }
+
+    @media (max-width: 720px) {
+      .section__head { margin-bottom: 32px; }
+      .stats-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { padding: 24px 22px; }
+      .stat + .stat::before { display: none; }
+      .stat:nth-child(n + 3) { border-top: 1px solid var(--stroke); }
+      .stat:nth-child(even) { border-left: 1px solid var(--stroke); }
+      .shows { grid-template-columns: minmax(0, 1fr); }
+      .show { min-height: auto; }
+      .hero__title { letter-spacing: -0.04em; }
+      .hero__actions .btn { min-width: 0; }
+      .footer__bottom { margin-top: 40px; }
+    }
+
+    @media (max-width: 640px) {
+      .container { padding-inline: 20px; }
+      .deck { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 420px; aspect-ratio: auto; }
+      .vinyl { width: min(100%, 360px); }
+      .deck__glow { inset: -8% -4% 20%; }
+      .nowcard { position: relative; left: auto; bottom: auto; width: 100%; max-width: 420px; }
+      .cta { padding: 78px 0 88px; }
+      .sound { padding: 22px; }
+    }
+
+    @media (max-width: 600px) {
+      .header__inner { gap: 16px; }
+      .header__actions { gap: 10px; }
+      .header__cta {
+        width: 42px;
+        min-width: 42px;
+        height: 42px;
+        padding: 0;
+        border-radius: 50%;
+      }
+      .header__cta .t-play, .header__cta .t-pause { display: none; }
+      .header__cta svg { width: 18px; height: 18px; }
+    }
+
+    @media (max-width: 560px) {
+      .djs { grid-template-columns: minmax(0, 1fr); }
+      .dj__art { aspect-ratio: 1.35; }
+      .dj__initials { font-size: 54px; }
+      .footer__grid { gap: 26px; }
+      .footer__bottom { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .eyebrow { font-size: 9px; letter-spacing: 0.12em; }
+      .hero__lead { font-size: 14.5px; }
+      .hero__meta { gap: 12px; font-size: 11px; }
+      .hero__sep { display: none; }
+      .volume input[type="range"] { max-width: none; }
+      .channels-btn { padding: 0 11px; }
+      .channels-btn__count { display: none; }
+      .player__song { max-width: 26ch; }
+      .toast { width: calc(100vw - 32px); }
+    }
+
+    @media (max-width: 440px) {
+      :root { --header-h: 70px; }
+      .header__inner { gap: 10px; }
+      .logo { gap: 9px; }
+      .logo__text { font-size: 11.5px; letter-spacing: 0.08em; }
+      .logo__mark { width: 32px; height: 32px; padding: 8px; }
+      .burger { width: 40px; height: 40px; }
+      .hero { padding-top: calc(var(--header-h) + 40px); padding-bottom: 76px; }
+      .hero__actions { gap: 10px; }
+      .hero__actions .btn { flex: 1 1 160px; min-width: 0; padding-inline: 18px; }
+      .hero__title { font-size: clamp(2.35rem, 11.5vw, 3rem); }
+      .nowcard { padding: 15px; }
+      .stat { padding: 20px 16px; }
+      .stat strong { font-size: 1.85rem; }
+      .stat span { font-size: 9px; letter-spacing: 0.1em; }
+      .player__controls .icon-btn { display: none; }
+      .player .play-btn { width: 46px; height: 46px; }
+      .player__channel { font-size: 12.5px; }
+      .player__song { max-width: 22ch; font-size: 10.5px; }
+      .player__art { width: 46px; height: 46px; border-radius: 12px; }
+      .player__art::before { border-radius: 11px; }
+      .player__extra { gap: 10px; }
+      .channels-btn { font-size: 10px; height: 34px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+      .meter__bar i { width: var(--w); }
+    }
+
+    @media print {
+      .header, .player, .channels, .mobile-nav, .toast, .marquee { display: none !important; }
+      body { padding-bottom: 0; background: #fff; color: #111; }
+      .reveal { opacity: 1; transform: none; }
+      .show, .dj, .sound, .stats-panel { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a class="logo" href="#efir" aria-label="NOCTURNE FM — на главную">
+        <span class="logo__mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span class="logo__text">NOCTURNE<em>FM</em></span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основная навигация">
+        <a href="#efir" class="is-active">Эфир</a>
+        <a href="#programs">Программы</a>
+        <a href="#djs">Диджеи</a>
+        <a href="#about">О станции</a>
+      </nav>
+
+      <div class="header__actions">
+        <span class="onair"><span class="live-dot"></span>В эфире</span>
+        <button class="btn btn--primary btn--sm header__cta play-toggle" type="button">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+          <span class="t-play">Слушать</span><span class="t-pause">Пауза</span>
+        </button>
+        <button class="burger" id="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileNav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <div class="mobile-nav__links">
+      <a href="#efir"><span>Эфир</span><small>01</small></a>
+      <a href="#programs"><span>Программы</span><small>02</small></a>
+      <a href="#djs"><span>Диджеи</span><small>03</small></a>
+      <a href="#about"><span>О станции</span><small>04</small></a>
+    </div>
+    <div class="mobile-nav__footer">
+      <button class="btn btn--primary play-toggle" type="button">
+        <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+        <span class="t-play">Включить эфир</span><span class="t-pause">Пауза</span>
+      </button>
+      <a class="mobile-nav__mail" href="mailto:hello@nocturne.fm">hello@nocturne.fm</a>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- ================= HERO ================= -->
+    <section class="hero" id="efir">
+      <div class="hero__spot" aria-hidden="true"></div>
+      <div class="container hero__inner">
+        <div class="hero__copy">
+          <span class="eyebrow reveal"><span class="live-dot"></span>Прямой эфир · Москва<span class="eyebrow__time" id="moscowTime">21:34</span></span>
+          <h1 class="hero__title reveal">Город спит.<br><span class="grad">Эфир — нет.</span></h1>
+          <p class="hero__lead reveal">NOCTURNE FM — независимое интернет-радио из Москвы для тех, кто живёт после полуночи. Эмбиент, синтвейв, неосоул и медленный бит: шесть каналов, живые шоу и ни одной рекламной паузы.</p>
+          <div class="hero__actions reveal">
+            <button class="btn btn--primary play-toggle" type="button">
+              <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+              <span class="t-play">Слушать эфир</span><span class="t-pause">Пауза</span>
+            </button>
+            <a class="btn btn--ghost" href="#programs">
+              Программы
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg>
+            </a>
+          </div>
+          <div class="hero__meta reveal">
+            <span class="hero__listeners"><span class="live-dot live-dot--cyan"></span><strong id="listenerCount">1 284</strong> слушают сейчас</span>
+            <span class="hero__sep" aria-hidden="true"></span>
+            <span>6 каналов · 24/7</span>
+            <span class="hero__sep" aria-hidden="true"></span>
+            <span>128 kbps</span>
+          </div>
+        </div>
+
+        <div class="hero__visual reveal">
+          <div class="deck">
+            <div class="deck__glow" aria-hidden="true"></div>
+            <div class="vinyl" aria-hidden="true">
+              <div class="vinyl__label">
+                <span class="vinyl__brand">NOCTURNE</span>
+                <span class="vinyl__fm">FM</span>
+                <span class="vinyl__est">EST. 2014 · MOSCOW</span>
+              </div>
+            </div>
+            <div class="nowcard">
+              <div class="nowcard__row">
+                <span class="tag-live"><span class="live-dot"></span>on air</span>
+                <span class="nowcard__genre" id="heroGenre">downtempo</span>
+              </div>
+              <strong class="nowcard__channel" id="heroChannel">Night Drive</strong>
+              <p class="nowcard__track" id="heroTrack">Tycho — A Walk</p>
+              <div class="nowcard__bottom">
+                <button class="play-btn play-toggle" type="button" aria-label="Включить эфир">
+                  <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+                  <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+                </button>
+                <div class="mini-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                <span class="nowcard__hint">прямой поток</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MARQUEE ================= -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <div class="marquee__group">
+          <span>Night Drive <i></i> Deep Focus <i></i> Neon 80s <i></i> Afterhours <i></i> Signal <i></i> Indie Room <i></i> 24/7 <i></i> Moscow</span>
+        </div>
+        <div class="marquee__group">
+          <span>Night Drive <i></i> Deep Focus <i></i> Neon 80s <i></i> Afterhours <i></i> Signal <i></i> Indie Room <i></i> 24/7 <i></i> Moscow</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PROGRAMS ================= -->
+    <section class="section" id="programs">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <span class="kicker"><b>01</b> — Программы</span>
+            <h2 class="section__title">Расписание, ради которого хочется не спать.</h2>
+            <p class="section__sub">Шесть регулярных шоу: от эмбиент-сетов для глубокой ночи до соула на завтрак. Всё — в прямом эфире, без записи.</p>
+          </div>
+          <a class="section__link" href="#djs">
+            Все голоса станции
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <div class="shows">
+          <article class="show reveal">
+            <div class="show__top"><span class="show__time">00:00 — 02:00</span><span class="show__day">пятница</span></div>
+            <h3>После полуночи</h3>
+            <span class="show__host">ведущая · Аля Ветер</span>
+            <p>Медленный даунтемпо, редкие пластинки и разговоры о городе, который не спит.</p>
+            <div class="show__bottom">
+              <div class="show__tags"><span>downtempo</span><span>talk</span></div>
+              <button class="show__play js-channel" type="button" data-channel="0" aria-label="Слушать канал Night Drive">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="show reveal">
+            <div class="show__top"><span class="show__time">02:00 — 04:00</span><span class="show__day">суббота</span></div>
+            <h3>Глубокий космос</h3>
+            <span class="show__host">ведущий · Кирилл Мороз</span>
+            <p>Эмбиент и дрон-сеты для тех, кто растворяется в темноте. Наушники обязательны.</p>
+            <div class="show__bottom">
+              <div class="show__tags"><span>ambient</span><span>drone</span></div>
+              <button class="show__play js-channel" type="button" data-channel="1" aria-label="Слушать канал Deep Focus">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="show reveal">
+            <div class="show__top"><span class="show__time">07:00 — 10:00</span><span class="show__day">будни</span></div>
+            <h3>Первый свет</h3>
+            <span class="show__host">ведущая · Майя Сол</span>
+            <p>Неосоул, джаз и тёплый вокал — чтобы утро начиналось не с будильника.</p>
+            <div class="show__bottom">
+              <div class="show__tags"><span>soul</span><span>jazz</span></div>
+              <button class="show__play js-channel" type="button" data-channel="3" aria-label="Слушать канал Afterhours">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="show reveal">
+            <div class="show__top"><span class="show__time">18:00 — 20:00</span><span class="show__day">будни</span></div>
+            <h3>Вечерний трафик</h3>
+            <span class="show__host">ведущий · Даня Ким</span>
+            <p>Инди, дримпоп и немного электроники для дороги домой через весь город.</p>
+            <div class="show__bottom">
+              <div class="show__tags"><span>indie</span><span>dream pop</span></div>
+              <button class="show__play js-channel" type="button" data-channel="5" aria-label="Слушать канал Indie Room">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="show reveal">
+            <div class="show__top"><span class="show__time">21:00 — 23:00</span><span class="show__day">суббота</span></div>
+            <h3>Неоновые восьмидесятые</h3>
+            <span class="show__host">ведущая · Ева Штерн</span>
+            <p>Синтвейв, новый романтизм и саундтреки к фильмам, которых никогда не было.</p>
+            <div class="show__bottom">
+              <div class="show__tags"><span>synthwave</span><span>retro</span></div>
+              <button class="show__play js-channel" type="button" data-channel="2" aria-label="Слушать канал Neon 80s">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="show reveal">
+            <div class="show__top"><span class="show__time">23:00 — 00:00</span><span class="show__day">воскресенье</span></div>
+            <h3>Тихий час</h3>
+            <span class="show__host">ведущий · Лев Тихонов</span>
+            <p>Пианино, струнные и минимум слов. Час, в который можно просто дышать.</p>
+            <div class="show__bottom">
+              <div class="show__tags"><span>piano</span><span>ambient</span></div>
+              <button class="show__play js-channel" type="button" data-channel="1" aria-label="Слушать канал Deep Focus">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <p class="shows__note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Время указано по Москве. Нажми play на карточке — и шоу зазвучит в плеере.
+        </p>
+
+        <div class="stats-panel reveal" id="stats">
+          <div class="stat"><strong data-count="12">12</strong><span>лет в эфире</span></div>
+          <div class="stat"><strong data-count="6">6</strong><span>каналов</span></div>
+          <div class="stat"><strong data-count="240" data-suffix="K">240K</strong><span>слушателей в месяц</span></div>
+          <div class="stat"><strong data-count="0">0</strong><span>минут рекламы</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DJS ================= -->
+    <section class="section" id="djs" style="padding-top: 20px;">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <span class="kicker"><b>02</b> — Голоса</span>
+            <h2 class="section__title">Люди по ту сторону волны.</h2>
+            <p class="section__sub">Четыре голоса, которые звучат в ночи. Каждый — со своей коллекцией, своим ритмом и своим представлением о тишине.</p>
+          </div>
+          <a class="section__link" href="#programs">
+            Смотреть программы
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <div class="djs">
+          <article class="dj reveal">
+            <div class="dj__art dj__art--1" aria-hidden="true"><span class="dj__stamp">NOCTURNE · RESIDENT</span><span class="dj__initials">АВ</span></div>
+            <div class="dj__info">
+              <h3>Аля Ветер</h3>
+              <p class="dj__role">голос ночи · с 2019</p>
+              <p class="dj__show">«После полуночи»</p>
+              <p class="dj__bio">Собирает пластинки с шестнадцати лет и до сих пор верит, что лучшая музыка звучит после двух.</p>
+            </div>
+          </article>
+
+          <article class="dj reveal">
+            <div class="dj__art dj__art--2" aria-hidden="true"><span class="dj__stamp">NOCTURNE · RESIDENT</span><span class="dj__initials">КМ</span></div>
+            <div class="dj__info">
+              <h3>Кирилл Мороз</h3>
+              <p class="dj__role">эмбиент и дрон · с 2016</p>
+              <p class="dj__show">«Глубокий космос»</p>
+              <p class="dj__bio">Пишет звук для документального кино. В эфире — медленно, тихо и без единой лишней ноты.</p>
+            </div>
+          </article>
+
+          <article class="dj reveal">
+            <div class="dj__art dj__art--3" aria-hidden="true"><span class="dj__stamp">NOCTURNE · RESIDENT</span><span class="dj__initials">МС</span></div>
+            <div class="dj__info">
+              <h3>Майя Сол</h3>
+              <p class="dj__role">соул и джаз · с 2020</p>
+              <p class="dj__show">«Первый свет»</p>
+              <p class="dj__bio">Джазовая вокалистка и коллекционер винила. Убеждена: правильный завтрак начинается с соула.</p>
+            </div>
+          </article>
+
+          <article class="dj reveal">
+            <div class="dj__art dj__art--4" aria-hidden="true"><span class="dj__stamp">NOCTURNE · RESIDENT</span><span class="dj__initials">ДК</span></div>
+            <div class="dj__info">
+              <h3>Даня Ким</h3>
+              <p class="dj__role">инди и электроника · с 2018</p>
+              <p class="dj__show">«Вечерний трафик»</p>
+              <p class="dj__bio">Продюсер и диггер. Ищет новые имена в подвалах Bandcamp и приносит их прямо в эфир.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABOUT ================= -->
+    <section class="section" id="about">
+      <div class="container about">
+        <div class="about__text">
+          <span class="kicker"><b>03</b> — О станции</span>
+          <h2 class="section__title">Радио, которое не пытается быть громче.</h2>
+          <p>NOCTURNE FM появилось в 2014 году в маленькой студии на крыше в Москве. С тех пор мы играем то, что любим сами: медленную электронику, эмбиент, синтвейв, джаз и инди — без плейлистов, которые кто-то составил за нас.</p>
+          <p>У нас нет рекламы и алгоритмов. Есть только музыка, живые голоса и несколько тысяч людей, которые в одно и то же время смотрят в ночное небо и слушают одну и ту же волну.</p>
+          <div class="about__points">
+            <div class="point">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4L15.8 9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Живые сеты и премьеры каждую неделю — без повторов и заготовок.</span>
+            </div>
+            <div class="point">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4L15.8 9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Ни одной рекламной вставки: эфир принадлежит музыке.</span>
+            </div>
+            <div class="point">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4L15.8 9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Независимы с 2014 года и остаёмся такими до сих пор.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sound reveal">
+          <div class="sound__head"><span>Состав эфира</span><b>среднее за неделю</b></div>
+          <div class="meter">
+            <div class="meter__row"><span>Ambient / Drone</span><span>82%</span></div>
+            <div class="meter__bar"><i style="--w: 82%"></i></div>
+          </div>
+          <div class="meter">
+            <div class="meter__row"><span>Synthwave / Retro</span><span>74%</span></div>
+            <div class="meter__bar"><i style="--w: 74%"></i></div>
+          </div>
+          <div class="meter">
+            <div class="meter__row"><span>Indie / Dream Pop</span><span>61%</span></div>
+            <div class="meter__bar"><i style="--w: 61%"></i></div>
+          </div>
+          <div class="meter">
+            <div class="meter__row"><span>Neo-soul / Jazz</span><span>47%</span></div>
+            <div class="meter__bar"><i style="--w: 47%"></i></div>
+          </div>
+          <div class="meter">
+            <div class="meter__row"><span>Experimental</span><span>33%</span></div>
+            <div class="meter__bar"><i style="--w: 33%"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="cta">
+      <div class="container cta__inner">
+        <span class="kicker" style="justify-content: center;">Прямой эфир · 24/7</span>
+        <h2>Не спится?<br><span class="grad">Мы тоже здесь.</span></h2>
+        <button class="btn btn--primary btn--lg play-toggle" type="button">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+          <span class="t-play">Включить NOCTURNE FM</span><span class="t-pause">Пауза</span>
+        </button>
+        <span class="cta__note">Без регистрации. Без рекламы. Просто нажми play.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer" id="contacts">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="logo" href="#efir" aria-label="NOCTURNE FM — на главную">
+            <span class="logo__mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span class="logo__text">NOCTURNE<em>FM</em></span>
+          </a>
+          <p>Независимое интернет-радио из Москвы. Музыка для тех, кто живёт после полуночи, с 2014 года.</p>
+          <p class="footer__note">NOCTURNE FM — вымышленная станция. Аудиопотоки предоставлены SomaFM и используются в демонстрационных целях.</p>
+        </div>
+        <div class="footer__col">
+          <h4>Станция</h4>
+          <a href="#efir">Эфир</a>
+          <a href="#programs">Программы</a>
+          <a href="#djs">Диджеи</a>
+          <a href="#about">О нас</a>
+        </div>
+        <div class="footer__col">
+          <h4>Каналы</h4>
+          <button class="js-channel" type="button" data-channel="0">Night Drive</button>
+          <button class="js-channel" type="button" data-channel="1">Deep Focus</button>
+          <button class="js-channel" type="button" data-channel="2">Neon 80s</button>
+          <button class="js-channel" type="button" data-channel="3">Afterhours</button>
+        </div>
+        <div class="footer__col">
+          <h4>Связь</h4>
+          <a href="mailto:hello@nocturne.fm">hello@nocturne.fm</a>
+          <a href="#contacts">Пресс-кит</a>
+          <a href="#contacts">Вакансии</a>
+          <a href="#contacts">Telegram</a>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>© 2026 NOCTURNE FM. Все права защищены.</span>
+        <span>Сделано в Москве · звучит везде</span>
+        <a href="#top">Наверх ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= CHANNEL POPOVER ================= -->
+  <div class="channels" id="channels" aria-label="Выбор канала" aria-hidden="true">
+    <div class="channels__head"><span>Каналы станции</span><span>6 потоков</span></div>
+    <div class="channels__list" id="channelList"></div>
+    <p class="channels__foot">Аудиопотоки: SomaFM · демонстрационные</p>
+  </div>
+
+  <!-- ================= PLAYER ================= -->
+  <div class="player" id="player" role="region" aria-label="Аудиоплеер">
+    <div class="container player__inner">
+      <div class="player__track">
+        <div class="player__art" aria-hidden="true">
+          <div class="player__bars"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="player__meta">
+          <span class="player__status"><span class="live-dot"></span>прямой эфир</span>
+          <strong class="player__channel" id="playerChannel">Night Drive</strong>
+          <span class="player__song" id="playerTrack">Tycho — A Walk</span>
+        </div>
+      </div>
+
+      <div class="player__controls">
+        <button class="icon-btn" id="prevChannel" type="button" aria-label="Предыдущий канал">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5a1 1 0 0 1 2 0v14a1 1 0 0 1-2 0V5Z"/><path d="M19 5.8 9.2 11.2a.9.9 0 0 0 0 1.6L19 18.2V5.8Z"/></svg>
+        </button>
+        <button class="play-btn play-toggle" id="mainPlay" type="button" aria-label="Включить эфир" aria-pressed="false">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 4.6c0-.9 1-1.5 1.8-1L20 11.1c.8.5.8 1.6 0 2.1L10 20.4c-.8.5-1.8-.1-1.8-1V4.6Z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+        </button>
+        <button class="icon-btn" id="nextChannel" type="button" aria-label="Следующий канал">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5a1 1 0 0 1 2 0v14a1 1 0 0 1-2 0V5Z"/><path d="M5 5.8 14.8 11.2a.9.9 0 0 1 0 1.6L5 18.2V5.8Z"/></svg>
+        </button>
+      </div>
+
+      <div class="player__extra">
+        <div class="volume">
+          <button class="icon-btn" id="muteBtn" type="button" aria-label="Выключить звук" aria-pressed="false">
+            <svg class="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" fill="currentColor" stroke="none"/><path d="M15.5 8.7a4.7 4.7 0 0 1 0 6.6M18.2 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" fill="currentColor" stroke="none"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>
+          </button>
+          <input id="volume" type="range" min="0" max="100" step="1" value="72" aria-label="Громкость">
+        </div>
+        <button class="channels-btn" id="channelsBtn" type="button" aria-expanded="false" aria-controls="channels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          Каналы
+          <span class="channels-btn__count" id="channelCount">1/6</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio" preload="none"></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <style>
+      .reveal { opacity: 1 !important; transform: none !important; }
+      .meter__bar i { width: var(--w) !important; }
+      .play-btn, .play-toggle { cursor: not-allowed; }
+    </style>
+  </noscript>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+      const channels = [
+        {
+          name: 'Night Drive',
+          genre: 'downtempo · Groove Salad',
+          short: 'downtempo',
+          stream: 'https://ice1.somafm.com/groovesalad-128-mp3',
+          tracks: [
+            'Tycho — A Walk',
+            'Bonobo — Kerala',
+            'Emancipator — Soon It Will Be Cold Enough',
+            'Nightmares on Wax — Les Nuits'
+          ]
+        },
+        {
+          name: 'Deep Focus',
+          genre: 'ambient · Drone Zone',
+          short: 'ambient',
+          stream: 'https://ice1.somafm.com/dronezone-128-mp3',
+          tracks: [
+            'Brian Eno — An Ending (Ascent)',
+            'Stars of the Lid — Requiem for Dying Mothers',
+            'Hammock — I Can Almost See You',
+            'Aphex Twin — #3'
+          ]
+        },
+        {
+          name: 'Neon 80s',
+          genre: 'synthwave · Underground 80s',
+          short: 'synthwave',
+          stream: 'https://ice1.somafm.com/u80s-128-mp3',
+          tracks: [
+            'The Midnight — Sunset',
+            'FM-84 — Running in the Night',
+            'Kavinsky — Nightcall',
+            'Chromatics — Shadow'
+          ]
+        },
+        {
+          name: 'Afterhours',
+          genre: 'neo-soul · Lush',
+          short: 'neo-soul',
+          stream: 'https://ice1.somafm.com/lush-128-mp3',
+          tracks: [
+            'Sade — No Ordinary Love',
+            'Nujabes — Feather',
+            'Men I Trust — Show Me How',
+            'Rhye — Open'
+          ]
+        },
+        {
+          name: 'Signal',
+          genre: 'industrial · DEF CON',
+          short: 'industrial',
+          stream: 'https://ice1.somafm.com/defcon-128-mp3',
+          tracks: [
+            'Perturbator — Humans Are Such Easy Prey',
+            'Gesaffelstein — Pursuit',
+            'Boys Noize — Overdrive',
+            'HEALTH — STONEFIST'
+          ]
+        },
+        {
+          name: 'Indie Room',
+          genre: 'indie pop · Indie Pop Rocks',
+          short: 'indie pop',
+          stream: 'https://ice1.somafm.com/indiepop-128-mp3',
+          tracks: [
+            'Beach House — Space Song',
+            'Mac DeMarco — Chamber of Reflection',
+            'Alvvays — Archie, Marry Me',
+            'Cigarettes After Sex — Apocalypse'
+          ]
+        }
+      ];
+
+      const audio = $('#audio');
+      const player = $('#player');
+      const channelList = $('#channelList');
+      const volumeInput = $('#volume');
+      const muteBtn = $('#muteBtn');
+      const mainPlay = $('#mainPlay');
+      const channelsBtn = $('#channelsBtn');
+      const channelsPanel = $('#channels');
+      const burger = $('#burger');
+      const mobileNav = $('#mobileNav');
+      const toastEl = $('#toast');
+
+      let currentIndex = 0;
+      let trackIndex = 0;
+      let bufferTimer = null;
+      let toastTimer = null;
+      let fallbackTried = false;
+      let lastErrorAt = 0;
+
+      const timeFmt = new Intl.DateTimeFormat('ru-RU', {
+        timeZone: 'Europe/Moscow',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      const numberFmt = new Intl.NumberFormat('ru-RU');
+
+      /* ---------- clock ---------- */
+      const clockEl = $('#moscowTime');
+      const tickClock = () => { if (clockEl) clockEl.textContent = timeFmt.format(new Date()); };
+      tickClock();
+      setInterval(tickClock, 15000);
+
+      /* ---------- channels list ---------- */
+      channels.forEach((channel, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'channel';
+        btn.innerHTML = `
+          <span class="channel__eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="channel__body">
+            <strong>${channel.name}</strong>
+            <small>${channel.genre}</small>
+          </span>
+          <span class="channel__badge">выбран</span>`;
+        btn.addEventListener('click', () => {
+          selectChannel(index, true);
+          closeChannels();
+        });
+        channelList.appendChild(btn);
+      });
+
+      function setTrackText(text, animate = true) {
+        ['#playerTrack', '#heroTrack'].forEach((selector) => {
+          const el = $(selector);
+          if (!el) return;
+          if (!animate) {
+            el.textContent = text;
+            return;
+          }
+          el.style.opacity = '0';
+          setTimeout(() => {
+            el.textContent = text;
+            el.style.opacity = '1';
+          }, 140);
+        });
+      }
+
+      function refreshMetadata(animate = true) {
+        const channel = channels[currentIndex];
+        const track = channel.tracks[trackIndex % channel.tracks.length];
+
+        $('#playerChannel').textContent = channel.name;
+        $('#heroChannel').textContent = channel.name;
+        $('#heroGenre').textContent = channel.short;
+        setTrackText(track, animate);
+
+        $$('.channel').forEach((btn, index) => {
+          const active = index === currentIndex;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('#channelCount').textContent = `${currentIndex + 1}/${channels.length}`;
+      }
+
+      function updateTitle() {
+        const channel = channels[currentIndex];
+        document.title = audio.paused
+          ? 'NOCTURNE FM — интернет-радио для тех, кто не спит'
+          : `▶ ${channel.name} — NOCTURNE FM`;
+      }
+
+      function updatePlayState() {
+        const playing = !audio.paused;
+        document.body.classList.toggle('is-playing', playing);
+        $$('.play-toggle').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(playing));
+          btn.setAttribute('aria-label', playing ? 'Поставить эфир на паузу' : 'Включить эфир');
+        });
+        mainPlay.setAttribute('aria-label', playing ? 'Поставить эфир на паузу' : 'Включить эфир');
+        updateTitle();
+      }
+
+      function selectChannel(index, autoplay) {
+        const next = (index + channels.length) % channels.length;
+        if (next === currentIndex) {
+          if (autoplay && audio.paused) playStream();
+          return;
+        }
+        currentIndex = next;
+        trackIndex = 0;
+        fallbackTried = false;
+        audio.src = channels[currentIndex].stream;
+        audio.load();
+        refreshMetadata();
+        updateTitle();
+        if (autoplay) playStream();
+      }
+
+      function playStream() {
+        document.body.classList.add('is-buffering');
+        const promise = audio.play();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => {
+            document.body.classList.remove('is-buffering', 'is-playing');
+            streamError('Не удалось включить поток. Проверь соединение или выбери другой канал.');
+          });
+        }
+        clearTimeout(bufferTimer);
+        bufferTimer = setTimeout(() => document.body.classList.remove('is-buffering'), 15000);
+      }
+
+      function togglePlay() {
+        if (audio.paused) playStream();
+        else audio.pause();
+      }
+
+      function streamError(message) {
+        const now = Date.now();
+        if (now - lastErrorAt < 2500) return;
+        lastErrorAt = now;
+        showToast(message);
+      }
+
+      /* ---------- audio events ---------- */
+      audio.addEventListener('play', updatePlayState);
+      audio.addEventListener('playing', () => {
+        document.body.classList.remove('is-buffering');
+        clearTimeout(bufferTimer);
+        updatePlayState();
+      });
+      audio.addEventListener('pause', () => {
+        document.body.classList.remove('is-buffering');
+        updatePlayState();
+      });
+      audio.addEventListener('waiting', () => {
+        if (!audio.paused) document.body.classList.add('is-buffering');
+      });
+      audio.addEventListener('error', () => {
+        const channel = channels[currentIndex];
+        if (!fallbackTried && channel.stream.includes('ice1.somafm.com')) {
+          fallbackTried = true;
+          audio.src = channel.stream.replace('ice1.somafm.com', 'ice2.somafm.com');
+          audio.load();
+          playStream();
+          return;
+        }
+        document.body.classList.remove('is-buffering', 'is-playing');
+        updatePlayState();
+        streamError('Поток недоступен. Попробуй другой канал или проверь соединение.');
+      });
+
+      /* ---------- track rotation ---------- */
+      setInterval(() => {
+        if (audio.paused) return;
+        const channel = channels[currentIndex];
+        trackIndex = (trackIndex + 1) % channel.tracks.length;
+        setTrackText(channel.tracks[trackIndex]);
+      }, 45000);
+
+      /* ---------- listeners counter ---------- */
+      const listenerEl = $('#listenerCount');
+      let listeners = 1284;
+      function renderListeners() {
+        if (listenerEl) listenerEl.textContent = numberFmt.format(listeners);
+      }
+      renderListeners();
+      setInterval(() => {
+        listeners += Math.floor(Math.random() * 11) - 4;
+        if (listeners < 1200) listeners = 1200;
+        if (listeners > 1400) listeners = 1400;
+        renderListeners();
+      }, 9000);
+
+      /* ---------- playback toggles ---------- */
+      $$('.play-toggle').forEach((btn) => btn.addEventListener('click', togglePlay));
+
+      $$('.js-channel').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectChannel(Number(btn.dataset.channel), true);
+        });
+      });
+
+      $('#prevChannel').addEventListener('click', () => {
+        selectChannel(currentIndex - 1, !audio.paused);
+      });
+      $('#nextChannel').addEventListener('click', () => {
+        selectChannel(currentIndex + 1, !audio.paused);
+      });
+
+      /* ---------- volume ---------- */
+      function syncMute() {
+        muteBtn.setAttribute('aria-pressed', String(audio.muted));
+        muteBtn.setAttribute('aria-label', audio.muted ? 'Включить звук' : 'Выключить звук');
+      }
+
+      function setVolume(value, persist = true) {
+        const volume = Math.min(1, Math.max(0, value));
+        audio.volume = volume;
+        const percent = Math.round(volume * 100);
+        volumeInput.value = String(percent);
+        volumeInput.style.setProperty('--vol', `${percent}%`);
+        if (persist) {
+          try { localStorage.setItem('nocturne-volume', String(volume)); } catch (error) { /* ignore */ }
+        }
+      }
+
+      let initialVolume = 0.72;
+      try {
+        const stored = parseFloat(localStorage.getItem('nocturne-volume'));
+        if (!Number.isNaN(stored) && stored >= 0 && stored <= 1) initialVolume = stored;
+      } catch (error) { /* ignore */ }
+      setVolume(initialVolume, false);
+      syncMute();
+
+      volumeInput.addEventListener('input', (event) => {
+        if (audio.muted) {
+          audio.muted = false;
+          syncMute();
+        }
+        setVolume(Number(event.target.value) / 100);
+      });
+
+      muteBtn.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        syncMute();
+      });
+
+      /* ---------- channel popover ---------- */
+      function openChannels() {
+        channelsPanel.classList.add('is-open');
+        channelsPanel.setAttribute('aria-hidden', 'false');
+        channelsBtn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeChannels() {
+        channelsPanel.classList.remove('is-open');
+        channelsPanel.setAttribute('aria-hidden', 'true');
+        channelsBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      channelsBtn.addEventListener('click', () => {
+        if (channelsPanel.classList.contains('is-open')) closeChannels();
+        else openChannels();
+      });
+
+      document.addEventListener('pointerdown', (event) => {
+        if (!channelsPanel.classList.contains('is-open')) return;
+        if (channelsPanel.contains(event.target) || channelsBtn.contains(event.target)) return;
+        closeChannels();
+      });
+
+      /* ---------- mobile nav ---------- */
+      function setMobileNav(open) {
+        document.body.classList.toggle('nav-open', open);
+        burger.setAttribute('aria-expanded', String(open));
+        burger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+        mobileNav.setAttribute('aria-hidden', String(!open));
+        if (open) closeChannels();
+      }
+
+      burger.addEventListener('click', () => {
+        setMobileNav(!document.body.classList.contains('nav-open'));
+      });
+
+      $$('.mobile-nav a').forEach((link) => {
+        link.addEventListener('click', () => setMobileNav(false));
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (document.body.classList.contains('nav-open')) setMobileNav(false);
+        if (channelsPanel.classList.contains('is-open')) closeChannels();
+      });
+
+      /* ---------- header on scroll ---------- */
+      const header = $('#header');
+      const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      /* ---------- scroll spy ---------- */
+      const navLinks = $$('.nav a[href^="#"]');
+      const sections = ['efir', 'programs', 'djs', 'about']
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+
+      if ('IntersectionObserver' in window) {
+        const spy = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            navLinks.forEach((link) => {
+              link.classList.toggle('is-active', link.getAttribute('href') === `#${entry.target.id}`);
+            });
+          });
+        }, { rootMargin: '-42% 0px -50% 0px', threshold: 0 });
+
+        sections.forEach((section) => spy.observe(section));
+      }
+
+      /* ---------- reveal on scroll ---------- */
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      $$('.reveal').forEach((el) => {
+        if (reduceMotion) el.classList.add('in');
+      });
+
+      if (!reduceMotion && 'IntersectionObserver' in window) {
+        const revealer = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+
+        $$('.reveal').forEach((el) => revealer.observe(el));
+      } else {
+        $$('.reveal').forEach((el) => el.classList.add('in'));
+      }
+
+      /* ---------- stats counters ---------- */
+      function animateCounter(el) {
+        const target = Number(el.dataset.count || 0);
+        const suffix = el.dataset.suffix || '';
+        const duration = 1500;
+        const start = performance.now();
+
+        function frame(now) {
+          const progress = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = `${Math.round(target * eased)}${suffix}`;
+          if (progress < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      const statsPanel = $('#stats');
+      if (statsPanel && 'IntersectionObserver' in window && !reduceMotion) {
+        const statsObserver = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            $$('[data-count]', statsPanel).forEach(animateCounter);
+            observer.disconnect();
+          });
+        }, { threshold: 0.4 });
+        statsObserver.observe(statsPanel);
+      }
+
+      /* ---------- hero spotlight ---------- */
+      const hero = $('.hero');
+      if (hero && window.matchMedia('(pointer: fine)').matches) {
+        hero.addEventListener('pointermove', (event) => {
+          const rect = hero.getBoundingClientRect();
+          hero.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+          hero.style.setProperty('--my', `${event.clientY - rect.top}px`);
+        }, { passive: true });
+      }
+
+      /* ---------- toast ---------- */
+      function showToast(message) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 4200);
+      }
+
+      /* ---------- player height variable ---------- */
+      function measurePlayer() {
+        const height = Math.ceil(player.getBoundingClientRect().height);
+        document.documentElement.style.setProperty('--player-h', `${height}px`);
+      }
+      measurePlayer();
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(measurePlayer).observe(player);
+      } else {
+        window.addEventListener('resize', measurePlayer);
+      }
+      window.addEventListener('load', measurePlayer);
+
+      /* ---------- boot ---------- */
+      audio.src = channels[0].stream;
+      refreshMetadata(false);
+      updatePlayState();
+    })();
+  </script>
+</body>
+</html>
